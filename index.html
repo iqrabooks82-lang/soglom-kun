@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Sog'lom kun</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Ranglar (bir joyda — o'zgartirish oson) ---------- */
+  :root {
+    --fon: #F6FFF8;
+    --oq: #FFFFFF;
+    --asosiy: #52796F;
+    --asosiy-toq: #354F52;
+    --yalpiz: #A4C3B2;
+    --och: #CCE3DE;
+    --juda-och: #EAF4F4;
+    --chegara: #E1EDE8;
+    --matn: #2F3E46;
+    --kulrang: #5C6B70;
+    --qizil: #A4483A;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--fon); color: var(--matn); font-family: Manrope, system-ui, sans-serif; }
+  button, input { font-family: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .sahifa { min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 84px; }
+  .ichki { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+
+  /* Sarlavha */
+  .bosh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .sana { margin: 0; font-size: 14px; color: var(--kulrang); font-weight: 500; }
+  h1 { margin: 4px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -0.4px; }
+  h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .ikon-tugma { width: 44px; height: 44px; border-radius: 14px; background: var(--juda-och); border: none; display: flex; align-items: center; justify-content: center; color: var(--asosiy-toq); flex-shrink: 0; }
+
+  /* Natija kartasi */
+  .natija { background: var(--asosiy); color: #fff; border-radius: 24px; padding: 20px; display: flex; align-items: center; gap: 20px; }
+  .halqa { position: relative; width: 84px; height: 84px; flex-shrink: 0; }
+  .halqa b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; }
+  .natija p { margin: 0; }
+  .seriya { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.16); border-radius: 999px; padding: 5px 10px; font-size: 13px; font-weight: 700; margin-top: 8px; }
+
+  /* Ro'yxat */
+  .qator-bosh { display: flex; justify-content: space-between; align-items: baseline; }
+  .havola { background: none; border: none; color: var(--asosiy); font-size: 14px; font-weight: 700; padding: 8px 0; }
+  .royxat { display: flex; flex-direction: column; gap: 8px; }
+  .odat { display: flex; align-items: center; gap: 12px; background: var(--oq); border: 1px solid var(--chegara); border-radius: 18px; padding: 10px 10px 10px 12px; width: 100%; text-align: left; }
+  .odat .belgi { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--juda-och); color: var(--asosiy); }
+  .odat.bajarildi .belgi { background: var(--och); color: var(--asosiy-toq); }
+  .odat.otkazildi .belgi { background: #F1F3F2; color: #8A9599; }
+  .odat.otkazildi .nomi { color: #6B7A7F; }
+  .odat.ochiq { opacity: .55; }
+  .matnlar { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .nomi { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .izoh { font-size: 13px; color: var(--kulrang); font-weight: 500; }
+  .belgila { width: 44px; height: 44px; border-radius: 14px; border: 2px solid var(--yalpiz); background: var(--oq); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0; transition: background .15s; }
+  .bajarildi .belgila { background: var(--asosiy); border-color: var(--asosiy); }
+  .bosh-xabar { text-align: center; color: var(--kulrang); padding: 40px 20px; font-size: 15px; line-height: 1.5; }
+
+  /* Pastki menyu */
+  nav { position: fixed; left: 0; right: 0; bottom: 0; height: 76px; background: var(--oq); border-top: 1px solid var(--chegara); display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); }
+  nav button { background: none; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #6B7A7F; font-size: 12px; font-weight: 600; }
+  nav button.faol { color: var(--asosiy-toq); font-weight: 800; }
+
+  /* Forma */
+  .maydon { display: flex; flex-direction: column; gap: 8px; }
+  label, .yorliq { font-size: 14px; font-weight: 700; color: var(--asosiy-toq); }
+  input[type=text], input[type=time] { height: 52px; border-radius: 16px; border: 1.5px solid var(--och); background: var(--oq); padding: 0 16px; font-size: 16px; font-weight: 600; width: 100%; }
+  input:focus { outline: 2px solid var(--asosiy); outline-offset: 1px; }
+  .belgilar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .belgilar button { height: 48px; border-radius: 14px; border: 1.5px solid var(--chegara); background: var(--oq); color: #6B7A7F; display: flex; align-items: center; justify-content: center; }
+  .belgilar button.tanlangan { border: 2px solid var(--asosiy); background: var(--och); color: var(--asosiy-toq); }
+  .kunlar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .kunlar button { height: 44px; border-radius: 12px; border: 1.5px solid var(--och); background: var(--oq); color: var(--kulrang); font-size: 13px; font-weight: 700; }
+  .kunlar button.tanlangan { background: var(--asosiy); border-color: var(--asosiy); color: #fff; }
+  .kalit-qator { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--oq); border: 1px solid var(--chegara); border-radius: 18px; padding: 12px 12px 12px 16px; }
+  .kalit { width: 52px; height: 32px; border-radius: 999px; border: none; background: #C5CFCC; position: relative; padding: 0; flex-shrink: 0; }
+  .kalit::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(47,62,70,.25); transition: left .15s; }
+  .kalit[aria-checked=true] { background: var(--asosiy); }
+  .kalit[aria-checked=true]::after { left: 24px; }
+  .asosiy-tugma { height: 54px; border-radius: 18px; background: var(--asosiy); color: #fff; border: none; font-size: 16px; font-weight: 700; width: 100%; }
+  .asosiy-tugma:disabled { opacity: .6; }
+  .ochirish { height: 44px; border: none; background: none; color: var(--qizil); font-size: 15px; font-weight: 700; }
+
+  /* Xabarcha */
+  .toast { position: fixed; left: 20px; right: 20px; bottom: 96px; background: var(--matn); color: #fff; border-radius: 14px; padding: 14px 16px; font-size: 14px; font-weight: 600; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+  .toast.korin { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+// ===================== SOZLAMA =====================
+const API_URL = "https://xgppdaexxlgsqcmdpzep.supabase.co/functions/v1/api";
+
+// ===================== TELEGRAM =====================
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+try { tg?.setHeaderColor("#F6FFF8"); tg?.setBackgroundColor("#F6FFF8"); } catch (e) {}
+
+// ===================== IKONKALAR =====================
+const IKON = {
+  coffee: "M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4ZM6 2v2M10 2v2M14 2v2",
+  droplet: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z",
+  utensils: "M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7",
+  footprints: "M22 12h-4l-3 9L9 3l-3 9H2",
+  soup: "M4 13h16a8 8 0 0 1-16 0ZM8 9c0-1 1-1.5 1-2.5M12 9c0-1 1-1.5 1-2.5M16 9c0-1 1-1.5 1-2.5",
+  smartphone: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM12 18h.01",
+  moon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z",
+  book: "M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20",
+  heart: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41",
+  check: "M20 6 9 17l-5-5",
+  plus: "M12 5v14M5 12h14",
+  flame: "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z",
+  home: "M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z",
+  chart: "M3 3v18h18M7 16v-4M12 16V8M17 16v-7",
+  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+};
+const TANLANADIGAN = ["coffee", "droplet", "utensils", "footprints", "soup", "smartphone", "moon", "book", "heart", "sun"];
+const svg = (nom, o = 20, q = 2) =>
+  `<svg width="${o}" height="${o}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${q}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IKON[nom] || IKON.droplet}"></path></svg>`;
+
+// ===================== YORDAMCHILAR =====================
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KUN_QISQA = ["", "Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
+const KUN_TOLIQ = ["", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"];
+const OYLAR = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+
+function toast(matn) {
+  const t = document.getElementById("toast");
+  t.textContent = matn;
+  t.classList.add("korin");
+  clearTimeout(t._v);
+  t._v = setTimeout(() => t.classList.remove("korin"), 2500);
+}
+
+async function api(amal, qoshimcha = {}) {
+  const r = await fetch(API_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-init-data": tg?.initData || "" },
+    body: JSON.stringify({ amal, ...qoshimcha }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.xato || "Xatolik yuz berdi");
+  return j;
+}
+
+// ===================== HOLAT =====================
+let D = null;            // serverdan kelgan ma'lumot
+let sahifa = "bugun";    // bugun | odatlar | tahrir | statistika | oila
+let tahrir = null;       // tahrirlanayotgan odat nusxasi
+
+const app = document.getElementById("app");
+
+// ===================== EKRANLAR =====================
+function salom() {
+  const s = new Date().getHours();
+  return s < 12 ? "Xayrli tong" : s < 18 ? "Xayrli kun" : "Xayrli kech";
+}
+function sanaMatni() {
+  const [y, m, d] = D.sana.split("-").map(Number);
+  return `${KUN_TOLIQ[D.hafta]}, ${d}-${OYLAR[m - 1]}`;
+}
+function kunlarMatni(k) {
+  if (k.length === 7) return "Har kuni";
+  return k.map((x) => KUN_QISQA[x]).join(", ");
+}
+
+function ekranBugun() {
+  const bugungi = D.odatlar.filter((o) => o.faol && o.kunlar.includes(D.hafta));
+  const jami = bugungi.length;
+  const qilingan = bugungi.filter((o) => o.holat === "qildim").length;
+  const qolgan = bugungi.filter((o) => !o.holat).length;
+  const c = 2 * Math.PI * 34;
+  const chiziq = jami ? (c * qilingan / jami).toFixed(1) : 0;
+
+  const qatorlar = bugungi.map((o) => {
+    const k = o.holat === "qildim" ? "bajarildi" : o.holat === "otkazdim" ? "otkazildi" : "";
+    const yozuv = o.holat === "qildim" ? "Bajarildi" : o.holat === "otkazdim" ? "O'tkazildi" : "Kutilmoqda";
+    return `
+      <div class="odat ${k}">
+        <div class="belgi">${svg(o.belgi)}</div>
+        <div class="matnlar"><span class="nomi">${esc(o.nomi)}</span><span class="izoh">${o.vaqt} · ${yozuv}</span></div>
+        <button class="belgila" data-amal="belgila" data-id="${o.id}" aria-label="${esc(o.nomi)}: ${o.holat === "qildim" ? "bekor qilish" : "bajarildi deb belgilash"}">
+          ${o.holat === "qildim" ? svg("check", 20, 2.6) : ""}
+        </button>
+      </div>`;
+  }).join("");
+
+  return `
+    <div class="ichki">
+      <div class="bosh">
+        <div><p class="sana">${sanaMatni()}</p><h1>${salom()}, ${esc(D.ism)}</h1></div>
+        <button class="ikon-tugma" data-amal="yangi" aria-label="Odat qo'shish">${svg("plus", 22)}</button>
+      </div>
+
+      <div class="natija">
+        <div class="halqa">
+          <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+            <circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="9"></circle>
+            <circle cx="42" cy="42" r="34" fill="none" stroke="#CCE3DE" stroke-width="9" stroke-linecap="round" stroke-dasharray="${chiziq} ${c.toFixed(1)}" transform="rotate(-90 42 42)"></circle>
+          </svg>
+          <b>${qilingan}/${jami}</b>
+        </div>
+        <div>
+          <p style="font-size:18px;font-weight:700">Bugungi natija</p>
+          <p style="font-size:14px;color:#E3F0EC;line-height:1.4;margin-top:6px">${
+            jami === 0 ? "Bugun uchun odat yo'q." : qolgan === 0 ? "Bugun hammasi yakunlandi!" : `${qolgan} ta odat qoldi.`
+          }</p>
+          ${D.seriya > 0 ? `<span class="seriya">${svg("flame", 14, 2.2)} ${D.seriya} kun ketma-ket</span>` : ""}
+        </div>
+      </div>
+
+      <div class="qator-bosh">
+        <h2>Bugungi odatlar</h2>
+        <button class="havola" data-amal="sahifa" data-sahifa="odatlar">Tahrirlash</button>
+      </div>
+      <div class="royxat">${qatorlar || `<div class="bosh-xabar">Bugun uchun odat yo'q.<br>Yuqoridagi + tugmasi bilan qo'shing.</div>`}</div>
+    </div>`;
+}
+
+function ekranOdatlar() {
+  const qatorlar = D.odatlar.map((o) => `
+    <button class="odat ${o.faol ? "" : "ochiq"}" data-amal="tahrir" data-id="${o.id}">
+      <div class="belgi">${svg(o.belgi)}</div>
+      <div class="matnlar"><span class="nomi">${esc(o.nomi)}</span><span class="izoh">${o.vaqt} · ${kunlarMatni(o.kunlar)}${o.faol ? "" : " · o'chiq"}</span></div>
+    </button>`).join("");
+
+  return `
+    <div class="ichki">
+      <div class="bosh">
+        <div><p class="sana">Jami ${D.odatlar.length} ta</p><h1>Odatlarim</h1></div>
+        <button class="ikon-tugma" data-amal="yangi" aria-label="Odat qo'shish">${svg("plus", 22)}</button>
+      </div>
+      <div class="royxat">${qatorlar || `<div class="bosh-xabar">Hali odat yo'q.</div>`}</div>
+    </div>`;
+}
+
+function ekranTahrir() {
+  const o = tahrir;
+  return `
+    <div class="ichki" style="padding-bottom:28px">
+      <h1>${o.id ? "Odatni tahrirlash" : "Yangi odat"}</h1>
+
+      <div class="maydon">
+        <label for="nomi">Nomi</label>
+        <input id="nomi" type="text" maxlength="60" value="${esc(o.nomi)}" placeholder="Masalan: Kitob o'qish">
+      </div>
+
+      <div class="maydon">
+        <span class="yorliq">Belgi</span>
+        <div class="belgilar">
+          ${TANLANADIGAN.map((b) => `<button data-amal="belgi" data-belgi="${b}" class="${o.belgi === b ? "tanlangan" : ""}" aria-label="${b}" aria-pressed="${o.belgi === b}">${svg(b)}</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="maydon">
+        <label for="vaqt">Eslatma vaqti</label>
+        <input id="vaqt" type="time" value="${o.vaqt}">
+      </div>
+
+      <div class="maydon">
+        <span class="yorliq">Qaysi kunlari</span>
+        <div class="kunlar">
+          ${[1, 2, 3, 4, 5, 6, 7].map((k) => `<button data-amal="kun" data-kun="${k}" class="${o.kunlar.includes(k) ? "tanlangan" : ""}" aria-label="${KUN_TOLIQ[k]}" aria-pressed="${o.kunlar.includes(k)}">${KUN_QISQA[k]}</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="kalit-qator">
+        <div><div style="font-size:15px;font-weight:700">Telegram'da eslatish</div><div class="izoh">O'chirsangiz, odat vaqtincha to'xtaydi</div></div>
+        <button class="kalit" role="switch" aria-checked="${o.faol}" aria-label="Telegram'da eslatish" data-amal="faol"></button>
+      </div>
+
+      <button class="asosiy-tugma" data-amal="saqla">Saqlash</button>
+      ${o.id ? `<button class="ochirish" data-amal="ochir">Odatni o'chirish</button>` : ""}
+    </div>`;
+}
+
+function ekranTezKunda(nom) {
+  return `<div class="ichki"><h1>${nom}</h1><div class="bosh-xabar">Bu bo'lim keyingi bosqichda qo'shiladi.</div></div>`;
+}
+
+function menyu() {
+  const t = (id, nom, ikon) =>
+    `<button data-amal="sahifa" data-sahifa="${id}" class="${sahifa === id ? "faol" : ""}">${svg(ikon, 22)}${nom}</button>`;
+  return `<nav>${t("bugun", "Bugun", "home")}${t("statistika", "Statistika", "chart")}${t("odatlar", "Odatlar", "list")}${t("oila", "Oila", "users")}</nav>`;
+}
+
+function chiz() {
+  if (!D) return;
+  let ichi;
+  if (sahifa === "bugun") ichi = ekranBugun();
+  else if (sahifa === "odatlar") ichi = ekranOdatlar();
+  else if (sahifa === "tahrir") ichi = ekranTahrir();
+  else if (sahifa === "statistika") ichi = ekranTezKunda("Statistika");
+  else ichi = ekranTezKunda("Oila");
+  app.innerHTML = `<div class="sahifa">${ichi}</div>${sahifa === "tahrir" ? "" : menyu()}`;
+
+  // Telegram'ning "Orqaga" tugmasi faqat tahrir ekranida
+  if (sahifa === "tahrir") tg?.BackButton.show(); else tg?.BackButton.hide();
+}
+
+// ===================== AMALLAR =====================
+async function yukla() {
+  try {
+    D = await api("bugun");
+    chiz();
+  } catch (e) {
+    app.innerHTML = `<div class="bosh-xabar">${esc(e.message)}</div>`;
+  }
+}
+
+function tahrirOch(odat) {
+  tahrir = odat
+    ? { ...odat, kunlar: [...odat.kunlar] }
+    : { nomi: "", belgi: "droplet", vaqt: "09:00", kunlar: [1, 2, 3, 4, 5, 6, 7], faol: true };
+  sahifa = "tahrir";
+  chiz();
+  window.scrollTo(0, 0);
+}
+
+function tahrirdanChiq() {
+  tahrir = null;
+  sahifa = "odatlar";
+  chiz();
+}
+tg?.BackButton.onClick(tahrirdanChiq);
+
+// Formadagi yozilgan qiymatlarni yo'qotmaslik uchun
+function formaniOqi() {
+  if (!tahrir) return;
+  const n = document.getElementById("nomi");
+  const v = document.getElementById("vaqt");
+  if (n) tahrir.nomi = n.value;
+  if (v) tahrir.vaqt = v.value;
+}
+
+app.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-amal]");
+  if (!b) return;
+  const amal = b.dataset.amal;
+
+  if (amal === "sahifa") { sahifa = b.dataset.sahifa; chiz(); window.scrollTo(0, 0); return; }
+  if (amal === "yangi") { tahrirOch(null); return; }
+  if (amal === "tahrir") { tahrirOch(D.odatlar.find((o) => o.id === b.dataset.id)); return; }
+
+  if (amal === "belgila") {
+    const o = D.odatlar.find((x) => x.id === b.dataset.id);
+    const eski = o.holat;
+    o.holat = eski === "qildim" ? null : "qildim";
+    tg?.HapticFeedback?.impactOccurred("light");
+    chiz(); // darrov ko'rsatamiz, keyin serverga yozamiz
+    try { await api("belgila", { odat_id: o.id, holat: o.holat }); }
+    catch (err) { o.holat = eski; chiz(); toast(err.message); }
+    return;
+  }
+
+  // ---- Tahrir formasi ----
+  formaniOqi();
+  if (amal === "belgi") { tahrir.belgi = b.dataset.belgi; chiz(); return; }
+  if (amal === "kun") {
+    const k = Number(b.dataset.kun);
+    tahrir.kunlar = tahrir.kunlar.includes(k) ? tahrir.kunlar.filter((x) => x !== k) : [...tahrir.kunlar, k].sort();
+    chiz(); return;
+  }
+  if (amal === "faol") { tahrir.faol = !tahrir.faol; chiz(); return; }
+
+  if (amal === "saqla") {
+    b.disabled = true;
+    try {
+      await api("saqla", { odat: tahrir });
+      tg?.HapticFeedback?.notificationOccurred("success");
+      D = await api("bugun");
+      tahrirdanChiq();
+      toast("Saqlandi");
+    } catch (err) { b.disabled = false; toast(err.message); }
+    return;
+  }
+
+  if (amal === "ochir") {
+    const tasdiq = await new Promise((ok) =>
+      tg?.showConfirm ? tg.showConfirm(`"${tahrir.nomi}" odatini o'chirasizmi?`, ok) : ok(confirm("O'chirasizmi?")));
+    if (!tasdiq) return;
+    try {
+      await api("ochir", { id: tahrir.id });
+      D = await api("bugun");
+      tahrirdanChiq();
+      toast("O'chirildi");
+    } catch (err) { toast(err.message); }
+  }
+});
+
+// ===================== BOSHLASH =====================
+if (!tg?.initData) {
+  app.innerHTML = `<div class="bosh-xabar">Bu ilova Telegram ichida ochiladi.<br>Botdagi "Ilovani ochish" tugmasini bosing.</div>`;
+} else {
+  app.innerHTML = `<div class="bosh-xabar">Yuklanmoqda…</div>`;
+  yukla();
+}
+</script>
+</body>
+</html>
