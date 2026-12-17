@@ -68,7 +68,17 @@
   /* Forma */
   .maydon { display: flex; flex-direction: column; gap: 8px; }
   label, .yorliq { font-size: 14px; font-weight: 700; color: var(--asosiy-toq); }
-  input[type=text], input[type=time] { height: 52px; border-radius: 16px; border: 1.5px solid var(--och); background: var(--oq); padding: 0 16px; font-size: 16px; font-weight: 600; width: 100%; }
+  textarea { min-height: 76px; border-radius: 16px; border: 1.5px solid var(--och); background: var(--oq); padding: 12px 16px; font-size: 16px; font-weight: 500; width: 100%; font-family: inherit; color: inherit; resize: vertical; }
+  .ikkita { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ikkita button { height: 48px; border-radius: 14px; border: 1.5px solid var(--och); background: var(--oq); color: var(--kulrang); font-size: 15px; font-weight: 700; }
+  .ikkita button.tanlangan { background: var(--asosiy); border-color: var(--asosiy); color: #fff; }
+  .taklif { background: var(--juda-och); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .taklif p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--asosiy-toq); }
+  .ikkinchi-tugma { height: 48px; border-radius: 14px; border: none; background: var(--oq); color: var(--asosiy-toq); font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .yorliqcha { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--juda-och); color: var(--asosiy-toq); margin-left: 6px; vertical-align: 2px; }
+  .yorliqcha.ogoh { background: #FBEDE9; color: var(--qizil); }
+  .izoh-kichik { font-size: 13px; color: var(--kulrang); line-height: 1.45; margin: 0; }
+  input[type=text], input[type=time], input[type=number] { height: 52px; border-radius: 16px; border: 1.5px solid var(--och); background: var(--oq); padding: 0 16px; font-size: 16px; font-weight: 600; width: 100%; }
   input:focus { outline: 2px solid var(--asosiy); outline-offset: 1px; }
   .belgilar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .belgilar button { height: 48px; border-radius: 14px; border: 1.5px solid var(--chegara); background: var(--oq); color: #6B7A7F; display: flex; align-items: center; justify-content: center; }
@@ -123,6 +133,8 @@ const IKON = {
   chart: "M3 3v18h18M7 16v-4M12 16V8M17 16v-7",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
+  share: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13",
 };
 const TANLANADIGAN = ["coffee", "droplet", "utensils", "footprints", "soup", "smartphone", "moon", "book", "heart", "sun"];
 const svg = (nom, o = 20, q = 2) =>
@@ -148,8 +160,10 @@ async function api(amal, qoshimcha = {}) {
     headers: { "content-type": "application/json", "x-init-data": tg?.initData || "" },
     body: JSON.stringify({ amal, ...qoshimcha }),
   });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.xato || "Xatolik yuz berdi");
+  const matn = await r.text();
+  let j = {};
+  try { j = JSON.parse(matn); } catch (e) {}
+  if (!r.ok) throw new Error(j.xato || `Xato ${r.status}: ${j.message || j.code || matn.slice(0, 120) || "javob yo'q"}`);
   return j;
 }
 
@@ -157,6 +171,8 @@ async function api(amal, qoshimcha = {}) {
 let D = null;            // serverdan kelgan ma'lumot
 let sahifa = "bugun";    // bugun | odatlar | tahrir | statistika | oila
 let tahrir = null;       // tahrirlanayotgan odat nusxasi
+let O = null;            // oila ma'lumoti
+let profil = null;       // tahrirlanayotgan oila a'zosi profili
 
 const app = document.getElementById("app");
 
@@ -284,6 +300,90 @@ function ekranTahrir() {
     </div>`;
 }
 
+function yoshi(yil) {
+  return yil ? new Date().getFullYear() - yil : null;
+}
+
+function ekranOila() {
+  if (!O) return `<div class="ichki"><h1>Oila</h1><div class="bosh-xabar">Yuklanmoqda…</div></div>`;
+
+  const kartalar = O.azolar.map((a) => {
+    const y = yoshi(a.tugilgan_yil);
+    const qism = [
+      y !== null ? `${y} yosh` : "Yoshi kiritilmagan",
+      a.surunkali ? "surunkali kasallik bor" : "",
+    ].filter(Boolean).join(" · ");
+    const yorliqlar =
+      (a.ozim ? `<span class="yorliqcha">Siz</span>` : "") +
+      (y !== null && y < 18 ? `<span class="yorliqcha">Bola</span>` : "") +
+      (a.allergiyalar ? `<span class="yorliqcha ogoh">Allergiya</span>` : "");
+    const ichi = `
+      <div class="belgi">${svg("user")}</div>
+      <div class="matnlar"><span class="nomi">${esc(a.ism)}${yorliqlar}</span><span class="izoh">${esc(qism)}</span></div>`;
+    return a.tahrir
+      ? `<button class="odat" data-amal="profil" data-id="${a.id}">${ichi}</button>`
+      : `<div class="odat">${ichi}</div>`;
+  }).join("");
+
+  return `
+    <div class="ichki">
+      <div class="bosh">
+        <div><p class="sana">${O.azolar.length} ta a'zo</p><h1>${esc(O.nomi)}</h1></div>
+        <button class="ikon-tugma" data-amal="profil" aria-label="Profil qo'shish">${svg("plus", 22)}</button>
+      </div>
+
+      ${O.havola ? `
+      <div class="taklif">
+        <p>Oila a'zolaringiz o'z telefonidan foydalanishi uchun ularga taklif havolasini yuboring. Ular botga kirib, rozilik bergach, oilangizga qo'shiladi.</p>
+        <button class="ikkinchi-tugma" data-amal="taklif">${svg("share", 18)} Taklif yuborish</button>
+      </div>` : ""}
+
+      <div class="royxat">${kartalar}</div>
+      <p class="izoh-kichik">Telegram'i yo'q a'zolar, masalan bolalar uchun <b>+</b> tugmasi orqali profil oching. Ularning profilini oila a'zolari boshqaradi.</p>
+    </div>`;
+}
+
+function ekranProfil() {
+  const p = profil;
+  return `
+    <div class="ichki" style="padding-bottom:28px">
+      <h1>${p.id ? (p.ozim ? "Mening profilim" : "Profilni tahrirlash") : "Yangi profil"}</h1>
+
+      <div class="maydon">
+        <label for="p_ism">Ismi</label>
+        <input id="p_ism" type="text" maxlength="50" value="${esc(p.ism)}" placeholder="Masalan: Muhammadali">
+      </div>
+
+      <div class="maydon">
+        <label for="p_yil">Tug'ilgan yili</label>
+        <input id="p_yil" type="number" inputmode="numeric" min="1900" max="${new Date().getFullYear()}" value="${p.tugilgan_yil ?? ""}" placeholder="Masalan: 2018">
+      </div>
+
+      <div class="maydon">
+        <span class="yorliq">Jinsi</span>
+        <div class="ikkita">
+          <button data-amal="jins" data-jins="erkak" class="${p.jinsi === "erkak" ? "tanlangan" : ""}" aria-pressed="${p.jinsi === "erkak"}">Erkak</button>
+          <button data-amal="jins" data-jins="ayol" class="${p.jinsi === "ayol" ? "tanlangan" : ""}" aria-pressed="${p.jinsi === "ayol"}">Ayol</button>
+        </div>
+      </div>
+
+      <div class="maydon">
+        <label for="p_allergiya">Allergiyalar</label>
+        <textarea id="p_allergiya" maxlength="300" placeholder="Masalan: penitsillin, yong'oq. Bo'lmasa bo'sh qoldiring.">${esc(p.allergiyalar)}</textarea>
+      </div>
+
+      <div class="maydon">
+        <label for="p_surunkali">Surunkali kasalliklar</label>
+        <textarea id="p_surunkali" maxlength="300" placeholder="Masalan: migren, astma. Bo'lmasa bo'sh qoldiring.">${esc(p.surunkali)}</textarea>
+      </div>
+
+      <p class="izoh-kichik">Bu ma'lumotlar faqat sizning oilangizga ko'rinadi. Keyin dori va shikoyatlar yozilganda hisobga olinadi.</p>
+
+      <button class="asosiy-tugma" data-amal="profil_saqla">Saqlash</button>
+      ${p.id && !p.akkaunt ? `<button class="ochirish" data-amal="profil_ochir">Profilni o'chirish</button>` : ""}
+    </div>`;
+}
+
 function ekranTezKunda(nom) {
   return `<div class="ichki"><h1>${nom}</h1><div class="bosh-xabar">Bu bo'lim keyingi bosqichda qo'shiladi.</div></div>`;
 }
@@ -301,11 +401,19 @@ function chiz() {
   else if (sahifa === "odatlar") ichi = ekranOdatlar();
   else if (sahifa === "tahrir") ichi = ekranTahrir();
   else if (sahifa === "statistika") ichi = ekranTezKunda("Statistika");
-  else ichi = ekranTezKunda("Oila");
-  app.innerHTML = `<div class="sahifa">${ichi}</div>${sahifa === "tahrir" ? "" : menyu()}`;
+  else if (sahifa === "oila") ichi = ekranOila();
+  else if (sahifa === "profil") ichi = ekranProfil();
+  const forma = sahifa === "tahrir" || sahifa === "profil";
+  app.innerHTML = `<div class="sahifa">${ichi}</div>${forma ? "" : menyu()}`;
 
-  // Telegram'ning "Orqaga" tugmasi faqat tahrir ekranida
-  if (sahifa === "tahrir") tg?.BackButton.show(); else tg?.BackButton.hide();
+  // Telegram'ning "Orqaga" tugmasi faqat forma ekranlarida
+  if (forma) tg?.BackButton.show(); else tg?.BackButton.hide();
+}
+
+async function oilaniYukla() {
+  try { O = await api("oila"); }
+  catch (e) { toast(e.message); }
+  if (sahifa === "oila") chiz();
 }
 
 // ===================== AMALLAR =====================
@@ -332,15 +440,35 @@ function tahrirdanChiq() {
   sahifa = "odatlar";
   chiz();
 }
-tg?.BackButton.onClick(tahrirdanChiq);
+function profildanChiq() {
+  profil = null;
+  sahifa = "oila";
+  chiz();
+}
+tg?.BackButton.onClick(() => (sahifa === "profil" ? profildanChiq() : tahrirdanChiq()));
+
+function profilOch(azo) {
+  profil = azo
+    ? { ...azo }
+    : { ism: "", tugilgan_yil: null, jinsi: null, allergiyalar: "", surunkali: "", akkaunt: false };
+  sahifa = "profil";
+  chiz();
+  window.scrollTo(0, 0);
+}
 
 // Formadagi yozilgan qiymatlarni yo'qotmaslik uchun
 function formaniOqi() {
-  if (!tahrir) return;
-  const n = document.getElementById("nomi");
-  const v = document.getElementById("vaqt");
-  if (n) tahrir.nomi = n.value;
-  if (v) tahrir.vaqt = v.value;
+  const qiymat = (id) => document.getElementById(id)?.value;
+  if (tahrir) {
+    if (qiymat("nomi") !== undefined) tahrir.nomi = qiymat("nomi");
+    if (qiymat("vaqt") !== undefined) tahrir.vaqt = qiymat("vaqt");
+  }
+  if (profil) {
+    if (qiymat("p_ism") !== undefined) profil.ism = qiymat("p_ism");
+    if (qiymat("p_yil") !== undefined) profil.tugilgan_yil = qiymat("p_yil") ? Number(qiymat("p_yil")) : null;
+    if (qiymat("p_allergiya") !== undefined) profil.allergiyalar = qiymat("p_allergiya");
+    if (qiymat("p_surunkali") !== undefined) profil.surunkali = qiymat("p_surunkali");
+  }
 }
 
 app.addEventListener("click", async (e) => {
@@ -348,7 +476,49 @@ app.addEventListener("click", async (e) => {
   if (!b) return;
   const amal = b.dataset.amal;
 
-  if (amal === "sahifa") { sahifa = b.dataset.sahifa; chiz(); window.scrollTo(0, 0); return; }
+  if (amal === "sahifa") {
+    sahifa = b.dataset.sahifa;
+    chiz();
+    window.scrollTo(0, 0);
+    if (sahifa === "oila") oilaniYukla(); // har safar yangilab olamiz
+    return;
+  }
+
+  // ---- Oila ----
+  if (amal === "taklif") {
+    const matn = "Oilamizning sog'lig'ini birga kuzatamiz. Shu havola orqali qo'shiling:";
+    const url = `https://t.me/share/url?url=${encodeURIComponent(O.havola)}&text=${encodeURIComponent(matn)}`;
+    tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url);
+    return;
+  }
+  if (amal === "profil") { profilOch(b.dataset.id ? O.azolar.find((a) => a.id === b.dataset.id) : null); return; }
+  if (profil) {
+    formaniOqi();
+    if (amal === "jins") { profil.jinsi = b.dataset.jins; chiz(); return; }
+    if (amal === "profil_saqla") {
+      b.disabled = true;
+      try {
+        await api("azo_saqla", { azo: profil });
+        tg?.HapticFeedback?.notificationOccurred("success");
+        O = await api("oila");
+        profildanChiq();
+        toast("Saqlandi");
+      } catch (err) { b.disabled = false; toast(err.message); }
+      return;
+    }
+    if (amal === "profil_ochir") {
+      const tasdiq = await new Promise((ok) =>
+        tg?.showConfirm ? tg.showConfirm(`${profil.ism} profilini o'chirasizmi?`, ok) : ok(confirm("O'chirasizmi?")));
+      if (!tasdiq) return;
+      try {
+        await api("azo_ochir", { id: profil.id });
+        O = await api("oila");
+        profildanChiq();
+        toast("O'chirildi");
+      } catch (err) { toast(err.message); }
+      return;
+    }
+  }
   if (amal === "yangi") { tahrirOch(null); return; }
   if (amal === "tahrir") { tahrirOch(D.odatlar.find((o) => o.id === b.dataset.id)); return; }
 
