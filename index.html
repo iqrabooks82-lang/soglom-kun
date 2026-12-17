@@ -135,6 +135,7 @@ const IKON = {
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
   user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   share: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13",
+  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z",
   thermo: "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z",
   alert: "M12 8v4M12 16h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
   pill: "m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7",
@@ -181,6 +182,7 @@ let DR = null;           // dorilar ro'yxati
 let dori = null;         // tahrirlanayotgan dori
 let shikoyat = null;     // yangi shikoyat formasi
 let tugat = null;        // tugatilayotgan shikoyat
+let S = null;            // sozlamalar
 
 const app = document.getElementById("app");
 
@@ -579,7 +581,10 @@ function ekranOila() {
     <div class="ichki">
       <div class="bosh">
         <div><p class="sana">${O.azolar.length} ta a'zo</p><h1>${esc(O.nomi)}</h1></div>
-        <button class="ikon-tugma" data-amal="profil" aria-label="Profil qo'shish">${svg("plus", 22)}</button>
+        <div style="display:flex;gap:8px">
+          <button class="ikon-tugma" data-amal="sozlama" aria-label="Sozlamalar">${svg("gear", 22)}</button>
+          <button class="ikon-tugma" data-amal="profil" aria-label="Profil qo'shish">${svg("plus", 22)}</button>
+        </div>
       </div>
 
       ${O.havola ? `
@@ -634,6 +639,49 @@ function ekranProfil() {
     </div>`;
 }
 
+function ekranSozlama() {
+  const s = S;
+  return `
+    <div class="ichki" style="padding-bottom:28px">
+      <h1>Sozlamalar</h1>
+
+      <div class="kalit-qator">
+        <div><div style="font-size:15px;font-weight:700">Ertalabki savollar</div><div class="izoh">Uyqu, holat va kechagi omillar</div></div>
+        <button class="kalit" role="switch" aria-checked="${s.ertalab_faol}" aria-label="Ertalabki savollar" data-amal="z_faol"></button>
+      </div>
+
+      ${s.ertalab_faol ? `
+      <div class="maydon">
+        <label for="z_vaqt">Savollar qachon kelsin</label>
+        <input id="z_vaqt" type="time" value="${s.ertalab_vaqt}">
+      </div>
+
+      <div class="maydon">
+        <span class="yorliq">Qaysi omillar so'ralsin (${s.omillar.length}/10)</span>
+        <div class="ikkita">${s.barcha_omillar.map((o) => {
+          const t = s.omillar.includes(o.kalit);
+          return `<button data-amal="z_omil" data-k="${o.kalit}" class="${t ? "tanlangan" : ""}" aria-pressed="${t}" style="font-size:13px">${esc(o.nomi)}</button>`;
+        }).join("")}</div>
+        <p class="izoh-kichik">Kam omil tanlasangiz, savollar tezroq bo'ladi va xulosalar aniqroq chiqadi.</p>
+      </div>` : ""}
+
+      ${s.admin ? `
+      <div class="maydon">
+        <label for="z_oila">Oila nomi</label>
+        <input id="z_oila" type="text" maxlength="50" value="${esc(s.oila_nomi)}">
+      </div>` : ""}
+
+      <button class="asosiy-tugma" data-amal="z_saqla">Saqlash</button>
+
+      <div class="taklif" style="margin-top:12px">
+        <p style="font-weight:700">Maxfiylik</p>
+        <p>Ma'lumotlaringiz himoyalangan serverda saqlanadi va faqat sizga hamda oilangizga ko'rinadi. Ilova tibbiy maslahat bermaydi va shifokor o'rnini bosmaydi.</p>
+      </div>
+
+      <button class="ochirish" data-amal="z_ochir">Barcha ma'lumotlarimni o'chirish</button>
+    </div>`;
+}
+
 function ekranTezKunda(nom) {
   return `<div class="ichki"><h1>${nom}</h1><div class="bosh-xabar">Bu bo'lim keyingi bosqichda qo'shiladi.</div></div>`;
 }
@@ -657,7 +705,8 @@ function chiz() {
   else if (sahifa === "dori") ichi = ekranDori();
   else if (sahifa === "shikoyat") ichi = ekranShikoyat();
   else if (sahifa === "tugat") ichi = ekranTugat();
-  const forma = ["tahrir", "profil", "dori", "shikoyat", "tugat"].includes(sahifa);
+  else if (sahifa === "sozlama") ichi = ekranSozlama();
+  const forma = ["tahrir", "profil", "dori", "shikoyat", "tugat", "sozlama"].includes(sahifa);
   app.innerHTML = `<div class="sahifa">${ichi}</div>${forma ? "" : menyu()}`;
 
   // Telegram'ning "Orqaga" tugmasi faqat forma ekranlarida
@@ -717,7 +766,8 @@ function bugungaQayt() {
   chiz();
 }
 tg?.BackButton.onClick(() =>
-  sahifa === "profil" ? profildanChiq()
+  sahifa === "sozlama" ? (S = null, sahifa = "oila", chiz())
+  : sahifa === "profil" ? profildanChiq()
   : sahifa === "dori" ? doridanChiq()
   : sahifa === "shikoyat" || sahifa === "tugat" ? bugungaQayt()
   : tahrirdanChiq());
@@ -748,6 +798,10 @@ function formaniOqi() {
   if (tahrir) {
     if (qiymat("nomi") !== undefined) tahrir.nomi = qiymat("nomi");
     if (qiymat("vaqt") !== undefined) tahrir.vaqt = qiymat("vaqt");
+  }
+  if (S) {
+    if (qiymat("z_vaqt") !== undefined) S.ertalab_vaqt = qiymat("z_vaqt");
+    if (qiymat("z_oila") !== undefined) S.oila_nomi = qiymat("z_oila");
   }
   if (shikoyat) {
     if (qiymat("s_harorat") !== undefined) shikoyat.harorat = qiymat("s_harorat") || null;
@@ -784,6 +838,45 @@ app.addEventListener("click", async (e) => {
     if (sahifa === "oila") oilaniYukla(); // har safar yangilab olamiz
     if (sahifa === "dorilar") dorilarniYukla();
     return;
+  }
+
+  // ---- Sozlamalar ----
+  if (amal === "sozlama") {
+    try { S = await api("sozlama"); sahifa = "sozlama"; chiz(); window.scrollTo(0, 0); }
+    catch (err) { toast(err.message); }
+    return;
+  }
+  if (S) {
+    formaniOqi();
+    if (amal === "z_faol") { S.ertalab_faol = !S.ertalab_faol; chiz(); return; }
+    if (amal === "z_omil") {
+      const k = b.dataset.k;
+      if (S.omillar.includes(k)) S.omillar = S.omillar.filter((x) => x !== k);
+      else if (S.omillar.length < 10) S.omillar = [...S.omillar, k];
+      else { toast("Ko'pi bilan 10 ta omil"); return; }
+      chiz(); return;
+    }
+    if (amal === "z_saqla") {
+      b.disabled = true;
+      try {
+        await api("sozlama_saqla", { sozlama: S });
+        S = null; O = null; sahifa = "oila"; chiz(); oilaniYukla();
+        toast("Saqlandi");
+      } catch (err) { b.disabled = false; toast(err.message); }
+      return;
+    }
+    if (amal === "z_ochir") {
+      const sora = (m) => new Promise((ok) => tg?.showConfirm ? tg.showConfirm(m, ok) : ok(confirm(m)));
+      if (!(await sora("Barcha ma'lumotlaringiz (odatlar, dorilar, kundalik, profil) butunlay o'chiriladi. Davom etasizmi?"))) return;
+      if (!(await sora("Bu amalni qaytarib bo'lmaydi. Rostdan ham o'chirasizmi?"))) return;
+      try {
+        await api("hammasini_ochir", { tasdiq: "OCHIRISH" });
+        app.innerHTML = `<div class="bosh-xabar">Ma'lumotlaringiz o'chirildi.<br>Qaytmoqchi bo'lsangiz, botga /start yozing.</div>`;
+        tg?.BackButton.hide();
+        setTimeout(() => tg?.close(), 2500);
+      } catch (err) { toast(err.message); }
+      return;
+    }
   }
 
   // ---- Shikoyatlar ----
