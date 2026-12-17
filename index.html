@@ -135,6 +135,8 @@ const IKON = {
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
   user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   share: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13",
+  pill: "m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7",
+  x: "M18 6 6 18M6 6l12 12",
 };
 const TANLANADIGAN = ["coffee", "droplet", "utensils", "footprints", "soup", "smartphone", "moon", "book", "heart", "sun"];
 const svg = (nom, o = 20, q = 2) =>
@@ -173,6 +175,8 @@ let sahifa = "bugun";    // bugun | odatlar | tahrir | statistika | oila
 let tahrir = null;       // tahrirlanayotgan odat nusxasi
 let O = null;            // oila ma'lumoti
 let profil = null;       // tahrirlanayotgan oila a'zosi profili
+let DR = null;           // dorilar ro'yxati
+let dori = null;         // tahrirlanayotgan dori
 
 const app = document.getElementById("app");
 
@@ -222,7 +226,7 @@ function ekranBugun() {
         <div class="halqa">
           <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
             <circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="9"></circle>
-            <circle cx="42" cy="42" r="34" fill="none" stroke="#CCE3DE" stroke-width="9" stroke-linecap="round" stroke-dasharray="${chiziq} ${c.toFixed(1)}" transform="rotate(-90 42 42)"></circle>
+            ${qilingan ? `<circle cx="42" cy="42" r="34" fill="none" stroke="#CCE3DE" stroke-width="9" stroke-linecap="round" stroke-dasharray="${chiziq} ${c.toFixed(1)}" transform="rotate(-90 42 42)"></circle>` : ""}
           </svg>
           <b>${qilingan}/${jami}</b>
         </div>
@@ -234,6 +238,8 @@ function ekranBugun() {
           ${D.seriya > 0 ? `<span class="seriya">${svg("flame", 14, 2.2)} ${D.seriya} kun ketma-ket</span>` : ""}
         </div>
       </div>
+
+      ${bugungiDorilar()}
 
       <div class="qator-bosh">
         <h2>Bugungi odatlar</h2>
@@ -297,6 +303,132 @@ function ekranTahrir() {
 
       <button class="asosiy-tugma" data-amal="saqla">Saqlash</button>
       ${o.id ? `<button class="ochirish" data-amal="ochir">Odatni o'chirish</button>` : ""}
+    </div>`;
+}
+
+// ===================== DORILAR =====================
+const OVQAT = { oldin: "Ovqatdan oldin", keyin: "Ovqatdan keyin", farqi_yoq: "" };
+
+function bugungiDorilar() {
+  if (!D.dorilar?.length) return "";
+  const qatorlar = D.dorilar.map((x) => {
+    const k = x.holat === "ichdim" ? "bajarildi" : x.holat === "otkazdim" ? "otkazildi" : "";
+    const yozuv = x.holat === "ichdim" ? "Ichildi" : x.holat === "otkazdim" ? "O'tkazildi" : "Kutilmoqda";
+    const izoh = [x.vaqt, OVQAT[x.ovqat], yozuv].filter(Boolean).join(" · ");
+    return `
+      <div class="odat ${k}">
+        <div class="belgi">${svg("pill")}</div>
+        <div class="matnlar">
+          <span class="nomi">${x.azo_ism ? esc(x.azo_ism) + ": " : ""}${esc(x.nomi)}${x.doza ? " — " + esc(x.doza) : ""}</span>
+          <span class="izoh">${esc(izoh)}</span>
+        </div>
+        <button class="belgila" data-amal="dori_bel" data-id="${x.dori_id}" data-vaqt="${x.vaqt}" aria-label="${esc(x.nomi)} ${x.vaqt}: ${x.holat === "ichdim" ? "bekor qilish" : "ichdim deb belgilash"}">
+          ${x.holat === "ichdim" ? svg("check", 20, 2.6) : ""}
+        </button>
+      </div>`;
+  }).join("");
+  return `<div class="qator-bosh"><h2>Bugungi dorilar</h2><button class="havola" data-amal="sahifa" data-sahifa="dorilar">Barchasi</button></div>
+          <div class="royxat">${qatorlar}</div>`;
+}
+
+function ekranDorilar() {
+  if (!DR) return `<div class="ichki"><h1>Dorilar</h1><div class="bosh-xabar">Yuklanmoqda…</div></div>`;
+  const karta = (d) => {
+    const muddat = d.kunlar_soni ? `${Math.min(Math.max(d.kun, 0), d.kunlar_soni)}/${d.kunlar_soni}-kun` : "Doimiy";
+    const izoh = [d.azo_ism, d.vaqtlar.join(", "), d.faol ? muddat : "Tugagan"].join(" · ");
+    const ichi = `
+      <div class="belgi">${svg("pill")}</div>
+      <div class="matnlar"><span class="nomi">${esc(d.nomi)}${d.doza ? " — " + esc(d.doza) : ""}</span><span class="izoh">${esc(izoh)}</span></div>`;
+    return d.tahrir
+      ? `<button class="odat ${d.faol ? "" : "ochiq"}" data-amal="dori" data-id="${d.id}">${ichi}</button>`
+      : `<div class="odat ${d.faol ? "" : "ochiq"}">${ichi}</div>`;
+  };
+  const faol = DR.dorilar.filter((d) => d.faol);
+  const tugagan = DR.dorilar.filter((d) => !d.faol);
+  return `
+    <div class="ichki">
+      <div class="bosh">
+        <div><p class="sana">${faol.length} ta faol kurs</p><h1>Dorilar</h1></div>
+        <button class="ikon-tugma" data-amal="dori" aria-label="Dori qo'shish">${svg("plus", 22)}</button>
+      </div>
+      <div class="royxat">${faol.map(karta).join("") || `<div class="bosh-xabar">Hozir faol dori yo'q.<br>Retseptdagi dorini <b>+</b> tugmasi bilan qo'shing.</div>`}</div>
+      ${tugagan.length ? `<h2>Tugaganlar</h2><div class="royxat">${tugagan.map(karta).join("")}</div>` : ""}
+    </div>`;
+}
+
+function ekranDori() {
+  const d = dori;
+  const tanlov = (ro, joriy, amal) => ro.map((a) =>
+    `<button data-amal="${amal}" data-id="${a.id}" class="${joriy === a.id ? "tanlangan" : ""}" aria-pressed="${joriy === a.id}">${esc(a.ozim ? "Men" : a.ism)}</button>`).join("");
+  const kuzatuvchilar = DR.kuzatuvchilar.filter((k) => !k.ozim);
+
+  return `
+    <div class="ichki" style="padding-bottom:28px">
+      <h1>${d.id ? "Dorini tahrirlash" : "Yangi dori"}</h1>
+
+      <div class="maydon">
+        <span class="yorliq">Kim uchun</span>
+        <div class="ikkita">${tanlov(DR.kimUchun, d.azo_id, "d_kim")}</div>
+      </div>
+
+      <div class="maydon">
+        <label for="d_nomi">Dori nomi</label>
+        <input id="d_nomi" type="text" maxlength="80" value="${esc(d.nomi)}" placeholder="Masalan: Zolmigren">
+      </div>
+
+      <div class="maydon">
+        <label for="d_doza">Bir martalik doza</label>
+        <input id="d_doza" type="text" maxlength="60" value="${esc(d.doza)}" placeholder="Masalan: 1 tabletka, 2,5 mg">
+        <p class="izoh-kichik">Retseptda yoki qadoqdagi ko'rsatmada qanday yozilgan bo'lsa, shunday yozing.</p>
+      </div>
+
+      <div class="maydon">
+        <span class="yorliq">Qabul vaqtlari</span>
+        <div class="kunlar" style="grid-template-columns: repeat(3, 1fr)">
+          <button data-amal="d_tez" data-n="1">1 mahal</button>
+          <button data-amal="d_tez" data-n="2">2 mahal</button>
+          <button data-amal="d_tez" data-n="3">3 mahal</button>
+        </div>
+        ${d.vaqtlar.map((v, i) => `
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="d_v${i}" type="time" value="${v}" aria-label="${i + 1}-vaqt">
+            ${d.vaqtlar.length > 1 ? `<button class="ikon-tugma" data-amal="d_vol" data-i="${i}" aria-label="Vaqtni olib tashlash">${svg("x", 18)}</button>` : ""}
+          </div>`).join("")}
+        ${d.vaqtlar.length < 8 ? `<button class="havola" data-amal="d_vqo" style="align-self:flex-start">+ Vaqt qo'shish</button>` : ""}
+      </div>
+
+      <div class="maydon">
+        <span class="yorliq">Ovqatga nisbatan</span>
+        <div class="kunlar" style="grid-template-columns: repeat(3, 1fr)">
+          ${[["oldin", "Oldin"], ["keyin", "Keyin"], ["farqi_yoq", "Farqi yo'q"]].map(([k, n]) =>
+            `<button data-amal="d_ovqat" data-k="${k}" class="${d.ovqat === k ? "tanlangan" : ""}" aria-pressed="${d.ovqat === k}">${n}</button>`).join("")}
+        </div>
+      </div>
+
+      <div class="ikkita" style="gap:12px">
+        <div class="maydon">
+          <label for="d_bosh">Boshlanish</label>
+          <input id="d_bosh" type="date" value="${d.boshlanish}" style="height:52px;border-radius:16px;border:1.5px solid var(--och);background:var(--oq);padding:0 12px;font-size:16px;font-weight:600;width:100%;font-family:inherit">
+        </div>
+        <div class="maydon">
+          <label for="d_kun">Necha kun</label>
+          <input id="d_kun" type="number" inputmode="numeric" min="1" max="365" value="${d.kunlar_soni ?? ""}" placeholder="Doimiy">
+        </div>
+      </div>
+      <p class="izoh-kichik" style="margin-top:-10px">Kunlar sonini bo'sh qoldirsangiz, dori doimiy hisoblanadi.</p>
+
+      ${kuzatuvchilar.length ? `
+      <div class="maydon">
+        <span class="yorliq">Ichilmasa kimga xabar borsin</span>
+        <div class="ikkita">
+          <button data-amal="d_kuz" data-id="" class="${!d.kuzatuvchi_azo_id ? "tanlangan" : ""}">Hech kimga</button>
+          ${tanlov(kuzatuvchilar, d.kuzatuvchi_azo_id, "d_kuz")}
+        </div>
+        <p class="izoh-kichik">Doza 30 daqiqa ichida belgilanmasa, tanlangan oila a'zosiga xabar boradi.</p>
+      </div>` : ""}
+
+      <button class="asosiy-tugma" data-amal="dori_saqla">Saqlash</button>
+      ${d.id && d.faol ? `<button class="ochirish" data-amal="dori_toxtat">Kursni to'xtatish</button>` : ""}
     </div>`;
 }
 
@@ -391,7 +523,7 @@ function ekranTezKunda(nom) {
 function menyu() {
   const t = (id, nom, ikon) =>
     `<button data-amal="sahifa" data-sahifa="${id}" class="${sahifa === id ? "faol" : ""}">${svg(ikon, 22)}${nom}</button>`;
-  return `<nav>${t("bugun", "Bugun", "home")}${t("statistika", "Statistika", "chart")}${t("odatlar", "Odatlar", "list")}${t("oila", "Oila", "users")}</nav>`;
+  return `<nav>${t("bugun", "Bugun", "home")}${t("dorilar", "Dorilar", "pill")}${t("odatlar", "Odatlar", "list")}${t("oila", "Oila", "users")}</nav>`;
 }
 
 function chiz() {
@@ -403,11 +535,19 @@ function chiz() {
   else if (sahifa === "statistika") ichi = ekranTezKunda("Statistika");
   else if (sahifa === "oila") ichi = ekranOila();
   else if (sahifa === "profil") ichi = ekranProfil();
-  const forma = sahifa === "tahrir" || sahifa === "profil";
+  else if (sahifa === "dorilar") ichi = ekranDorilar();
+  else if (sahifa === "dori") ichi = ekranDori();
+  const forma = sahifa === "tahrir" || sahifa === "profil" || sahifa === "dori";
   app.innerHTML = `<div class="sahifa">${ichi}</div>${forma ? "" : menyu()}`;
 
   // Telegram'ning "Orqaga" tugmasi faqat forma ekranlarida
   if (forma) tg?.BackButton.show(); else tg?.BackButton.hide();
+}
+
+async function dorilarniYukla() {
+  try { DR = await api("dorilar"); }
+  catch (e) { toast(e.message); }
+  if (sahifa === "dorilar") chiz();
 }
 
 async function oilaniYukla() {
@@ -445,7 +585,24 @@ function profildanChiq() {
   sahifa = "oila";
   chiz();
 }
-tg?.BackButton.onClick(() => (sahifa === "profil" ? profildanChiq() : tahrirdanChiq()));
+function doridanChiq() {
+  dori = null;
+  sahifa = "dorilar";
+  chiz();
+}
+tg?.BackButton.onClick(() =>
+  sahifa === "profil" ? profildanChiq() : sahifa === "dori" ? doridanChiq() : tahrirdanChiq());
+
+function doriOch(d) {
+  const ozim = DR.kimUchun.find((a) => a.ozim) || DR.kimUchun[0];
+  dori = d
+    ? { ...d, vaqtlar: [...d.vaqtlar] }
+    : { azo_id: ozim?.id, nomi: "", doza: "", vaqtlar: ["08:00"], ovqat: "keyin",
+        boshlanish: D.sana, kunlar_soni: null, kuzatuvchi_azo_id: null, faol: true };
+  sahifa = "dori";
+  chiz();
+  window.scrollTo(0, 0);
+}
 
 function profilOch(azo) {
   profil = azo
@@ -462,6 +619,13 @@ function formaniOqi() {
   if (tahrir) {
     if (qiymat("nomi") !== undefined) tahrir.nomi = qiymat("nomi");
     if (qiymat("vaqt") !== undefined) tahrir.vaqt = qiymat("vaqt");
+  }
+  if (dori) {
+    if (qiymat("d_nomi") !== undefined) dori.nomi = qiymat("d_nomi");
+    if (qiymat("d_doza") !== undefined) dori.doza = qiymat("d_doza");
+    if (qiymat("d_bosh") !== undefined) dori.boshlanish = qiymat("d_bosh");
+    if (qiymat("d_kun") !== undefined) dori.kunlar_soni = qiymat("d_kun") ? Number(qiymat("d_kun")) : null;
+    dori.vaqtlar = dori.vaqtlar.map((v, i) => qiymat(`d_v${i}`) ?? v);
   }
   if (profil) {
     if (qiymat("p_ism") !== undefined) profil.ism = qiymat("p_ism");
@@ -481,7 +645,62 @@ app.addEventListener("click", async (e) => {
     chiz();
     window.scrollTo(0, 0);
     if (sahifa === "oila") oilaniYukla(); // har safar yangilab olamiz
+    if (sahifa === "dorilar") dorilarniYukla();
     return;
+  }
+
+  // ---- Bugungi dori dozasini belgilash ----
+  if (amal === "dori_bel") {
+    const x = D.dorilar.find((y) => y.dori_id === b.dataset.id && y.vaqt === b.dataset.vaqt);
+    const eski = x.holat;
+    x.holat = eski === "ichdim" ? null : "ichdim";
+    tg?.HapticFeedback?.impactOccurred("light");
+    chiz();
+    try { await api("dori_belgila", { dori_id: x.dori_id, vaqt: x.vaqt, holat: x.holat }); }
+    catch (err) { x.holat = eski; chiz(); toast(err.message); }
+    return;
+  }
+
+  // ---- Dori formasi ----
+  if (amal === "dori") {
+    if (!DR) DR = await api("dorilar").catch((e) => (toast(e.message), null));
+    if (DR) doriOch(b.dataset.id ? DR.dorilar.find((x) => x.id === b.dataset.id) : null);
+    return;
+  }
+  if (dori) {
+    formaniOqi();
+    if (amal === "d_kim") { dori.azo_id = b.dataset.id; chiz(); return; }
+    if (amal === "d_ovqat") { dori.ovqat = b.dataset.k; chiz(); return; }
+    if (amal === "d_kuz") { dori.kuzatuvchi_azo_id = b.dataset.id || null; chiz(); return; }
+    if (amal === "d_tez") {
+      dori.vaqtlar = { 1: ["08:00"], 2: ["08:00", "20:00"], 3: ["08:00", "14:00", "20:00"] }[b.dataset.n];
+      chiz(); return;
+    }
+    if (amal === "d_vqo") { dori.vaqtlar.push("12:00"); chiz(); return; }
+    if (amal === "d_vol") { dori.vaqtlar.splice(Number(b.dataset.i), 1); chiz(); return; }
+    if (amal === "dori_saqla") {
+      b.disabled = true;
+      try {
+        await api("dori_saqla", { dori });
+        tg?.HapticFeedback?.notificationOccurred("success");
+        [DR, D] = await Promise.all([api("dorilar"), api("bugun")]);
+        doridanChiq();
+        toast("Saqlandi. Eslatmalar vaqtida keladi");
+      } catch (err) { b.disabled = false; toast(err.message); }
+      return;
+    }
+    if (amal === "dori_toxtat") {
+      const tasdiq = await new Promise((ok) =>
+        tg?.showConfirm ? tg.showConfirm(`${dori.nomi} kursini to'xtatasizmi? Eslatmalar endi kelmaydi.`, ok) : ok(confirm("To'xtatasizmi?")));
+      if (!tasdiq) return;
+      try {
+        await api("dori_toxtat", { id: dori.id });
+        [DR, D] = await Promise.all([api("dorilar"), api("bugun")]);
+        doridanChiq();
+        toast("Kurs to'xtatildi");
+      } catch (err) { toast(err.message); }
+      return;
+    }
   }
 
   // ---- Oila ----
