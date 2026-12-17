@@ -135,6 +135,8 @@ const IKON = {
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
   user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
   share: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13",
+  thermo: "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z",
+  alert: "M12 8v4M12 16h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
   pill: "m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7",
   x: "M18 6 6 18M6 6l12 12",
 };
@@ -177,6 +179,8 @@ let O = null;            // oila ma'lumoti
 let profil = null;       // tahrirlanayotgan oila a'zosi profili
 let DR = null;           // dorilar ro'yxati
 let dori = null;         // tahrirlanayotgan dori
+let shikoyat = null;     // yangi shikoyat formasi
+let tugat = null;        // tugatilayotgan shikoyat
 
 const app = document.getElementById("app");
 
@@ -238,6 +242,8 @@ function ekranBugun() {
           ${D.seriya > 0 ? `<span class="seriya">${svg("flame", 14, 2.2)} ${D.seriya} kun ketma-ket</span>` : ""}
         </div>
       </div>
+
+      ${bugungiHolat()}
 
       ${bugungiDorilar()}
 
@@ -303,6 +309,118 @@ function ekranTahrir() {
 
       <button class="asosiy-tugma" data-amal="saqla">Saqlash</button>
       ${o.id ? `<button class="ochirish" data-amal="ochir">Odatni o'chirish</button>` : ""}
+    </div>`;
+}
+
+// ===================== SHIKOYATLAR =====================
+const TURLAR = { bosh_ogrigi: "Bosh og'rig'i", isitma: "Isitma", yotal: "Yo'tal", qorin: "Qorin og'rig'i", boshqa: "Boshqa" };
+const UYQU = ["", "Juda yomon", "Yomon", "O'rtacha", "Yaxshi", "A'lo"];
+const HOLAT = ["", "Juda charchagan", "Charchagan", "O'rtacha", "Yaxshi", "Zo'r"];
+const JOYLAR = ["Bir tomon", "Ikki tomon", "Peshona", "Ensa", "Ko'z atrofi"];
+const XAVFLI = `
+  <div class="taklif" style="background:#FBEDE9">
+    <p style="color:var(--qizil);font-weight:700">Darhol 103 ga qo'ng'iroq qiling yoki shifokorga boring, agar:</p>
+    <p style="color:#6E2E25">• og'riq birdan va juda kuchli boshlangan bo'lsa<br>• yuz qiyshaysa, gapirish qiyinlashsa yoki qo'l-oyoq uvishsa<br>• nafas olish qiyin bo'lsa yoki hushdan ketsa<br>• isitma bilan birga bo'yin qotsa yoki toshma chiqsa<br>• 3 oygacha chaqaloqda isitma bo'lsa</p>
+  </div>`;
+
+function soat(iso) {
+  const d = new Date(iso);
+  const hh = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  return d.toDateString() === new Date().toDateString() ? hh : `${d.getDate()}-${OYLAR[d.getMonth()]}, ${hh}`;
+}
+
+function bugungiHolat() {
+  const k = D.kunlik;
+  const holat = k ? `<p class="izoh-kichik">Bugun: uyqu <b>${UYQU[k.uyqu] || "—"}</b> · holat <b>${HOLAT[k.energiya] || "—"}</b></p>` : "";
+  const faol = (D.shikoyatlar || []).map((s) => `
+    <div class="odat">
+      <div class="belgi" style="background:#FBEDE9;color:var(--qizil)">${svg("thermo")}</div>
+      <div class="matnlar">
+        <span class="nomi">${s.azo_ism ? esc(s.azo_ism) + ": " : ""}${TURLAR[s.turi]}${s.kuchi ? ` · ${s.kuchi}/10` : ""}${s.harorat ? ` · ${s.harorat}°` : ""}</span>
+        <span class="izoh">${soat(s.boshlangan)} dan beri davom etmoqda</span>
+      </div>
+      <button class="ikkinchi-tugma" style="background:var(--juda-och);padding:0 14px;height:44px" data-amal="tugat" data-id="${s.id}">Tugadi</button>
+    </div>`).join("");
+  return `
+    ${holat}
+    <button class="ikkinchi-tugma" style="border:1.5px solid var(--och)" data-amal="shikoyat">${svg("plus", 18)} Shikoyat yozish</button>
+    ${faol ? `<div class="royxat">${faol}</div>` : ""}`;
+}
+
+function ekranShikoyat() {
+  const s = shikoyat;
+  return `
+    <div class="ichki" style="padding-bottom:28px">
+      <h1>Shikoyat yozish</h1>
+
+      ${D.kimUchun.length > 1 ? `
+      <div class="maydon">
+        <span class="yorliq">Kim uchun</span>
+        <div class="ikkita">${D.kimUchun.map((a) =>
+          `<button data-amal="s_kim" data-id="${a.id}" class="${s.azo_id === a.id ? "tanlangan" : ""}" aria-pressed="${s.azo_id === a.id}">${esc(a.ozim ? "Men" : a.ism)}</button>`).join("")}</div>
+      </div>` : ""}
+
+      <div class="maydon">
+        <span class="yorliq">Nima bezovta qilyapti</span>
+        <div class="ikkita">${Object.entries(TURLAR).map(([k, n]) =>
+          `<button data-amal="s_tur" data-k="${k}" class="${s.turi === k ? "tanlangan" : ""}" aria-pressed="${s.turi === k}">${n}</button>`).join("")}</div>
+      </div>
+
+      ${s.turi !== "isitma" ? `
+      <div class="maydon">
+        <span class="yorliq">Qanchalik kuchli (1 — yengil, 10 — chidab bo'lmas)</span>
+        <div class="kunlar" style="grid-template-columns:repeat(5,1fr)">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) =>
+          `<button data-amal="s_kuch" data-n="${n}" class="${s.kuchi === n ? "tanlangan" : ""}" aria-pressed="${s.kuchi === n}">${n}</button>`).join("")}</div>
+      </div>` : `
+      <div class="maydon">
+        <label for="s_harorat">Harorat, °C</label>
+        <input id="s_harorat" type="number" inputmode="decimal" step="0.1" min="34" max="43" value="${s.harorat ?? ""}" placeholder="Masalan: 38,2">
+      </div>`}
+
+      ${s.turi === "bosh_ogrigi" ? `
+      <div class="maydon">
+        <span class="yorliq">Qayeri og'riyapti</span>
+        <div class="ikkita">${JOYLAR.map((j) =>
+          `<button data-amal="s_joy" data-j="${j}" class="${s.joyi === j ? "tanlangan" : ""}" aria-pressed="${s.joyi === j}">${j}</button>`).join("")}</div>
+      </div>` : ""}
+
+      <div class="maydon">
+        <label for="s_dori">Dori ichdingizmi? Qaysi</label>
+        <input id="s_dori" type="text" maxlength="200" value="${esc(s.dorilar)}" placeholder="Masalan: Zolmigren 2,5 mg">
+      </div>
+
+      <div class="maydon">
+        <label for="s_izoh">Izoh</label>
+        <textarea id="s_izoh" maxlength="300" placeholder="Masalan: ishdan keyin boshlandi, tushlik qilmagandim">${esc(s.izoh)}</textarea>
+      </div>
+
+      ${XAVFLI}
+
+      <button class="asosiy-tugma" data-amal="s_saqla">Saqlash</button>
+    </div>`;
+}
+
+function ekranTugat() {
+  const t = tugat;
+  return `
+    <div class="ichki" style="padding-bottom:28px">
+      <h1>${TURLAR[t.turi]} tugadi</h1>
+      <p class="izoh-kichik">${soat(t.boshlangan)} da boshlangan edi. Bu ma'lumot keyin qaysi dori yordam berishini ko'rsatadi.</p>
+
+      <div class="maydon">
+        <label for="t_dori">Qaysi dori ichildi</label>
+        <input id="t_dori" type="text" maxlength="200" value="${esc(t.dorilar)}" placeholder="Ichilmagan bo'lsa bo'sh qoldiring">
+      </div>
+
+      <div class="maydon">
+        <span class="yorliq">Dori yoki dam olish yordam berdimi</span>
+        <div class="kunlar" style="grid-template-columns:repeat(3,1fr)">
+          ${[["ha", "Ha"], ["qisman", "Qisman"], ["yoq", "Yo'q"]].map(([k, n]) =>
+            `<button data-amal="t_yordam" data-k="${k}" class="${t.yordam === k ? "tanlangan" : ""}" aria-pressed="${t.yordam === k}">${n}</button>`).join("")}
+        </div>
+      </div>
+
+      <button class="asosiy-tugma" data-amal="t_saqla">Saqlash</button>
     </div>`;
 }
 
@@ -537,7 +655,9 @@ function chiz() {
   else if (sahifa === "profil") ichi = ekranProfil();
   else if (sahifa === "dorilar") ichi = ekranDorilar();
   else if (sahifa === "dori") ichi = ekranDori();
-  const forma = sahifa === "tahrir" || sahifa === "profil" || sahifa === "dori";
+  else if (sahifa === "shikoyat") ichi = ekranShikoyat();
+  else if (sahifa === "tugat") ichi = ekranTugat();
+  const forma = ["tahrir", "profil", "dori", "shikoyat", "tugat"].includes(sahifa);
   app.innerHTML = `<div class="sahifa">${ichi}</div>${forma ? "" : menyu()}`;
 
   // Telegram'ning "Orqaga" tugmasi faqat forma ekranlarida
@@ -590,8 +710,17 @@ function doridanChiq() {
   sahifa = "dorilar";
   chiz();
 }
+function bugungaQayt() {
+  shikoyat = null;
+  tugat = null;
+  sahifa = "bugun";
+  chiz();
+}
 tg?.BackButton.onClick(() =>
-  sahifa === "profil" ? profildanChiq() : sahifa === "dori" ? doridanChiq() : tahrirdanChiq());
+  sahifa === "profil" ? profildanChiq()
+  : sahifa === "dori" ? doridanChiq()
+  : sahifa === "shikoyat" || sahifa === "tugat" ? bugungaQayt()
+  : tahrirdanChiq());
 
 function doriOch(d) {
   const ozim = DR.kimUchun.find((a) => a.ozim) || DR.kimUchun[0];
@@ -620,6 +749,14 @@ function formaniOqi() {
     if (qiymat("nomi") !== undefined) tahrir.nomi = qiymat("nomi");
     if (qiymat("vaqt") !== undefined) tahrir.vaqt = qiymat("vaqt");
   }
+  if (shikoyat) {
+    if (qiymat("s_harorat") !== undefined) shikoyat.harorat = qiymat("s_harorat") || null;
+    if (qiymat("s_dori") !== undefined) shikoyat.dorilar = qiymat("s_dori");
+    if (qiymat("s_izoh") !== undefined) shikoyat.izoh = qiymat("s_izoh");
+  }
+  if (tugat) {
+    if (qiymat("t_dori") !== undefined) tugat.dorilar = qiymat("t_dori");
+  }
   if (dori) {
     if (qiymat("d_nomi") !== undefined) dori.nomi = qiymat("d_nomi");
     if (qiymat("d_doza") !== undefined) dori.doza = qiymat("d_doza");
@@ -647,6 +784,57 @@ app.addEventListener("click", async (e) => {
     if (sahifa === "oila") oilaniYukla(); // har safar yangilab olamiz
     if (sahifa === "dorilar") dorilarniYukla();
     return;
+  }
+
+  // ---- Shikoyatlar ----
+  if (amal === "shikoyat") {
+    const ozim = D.kimUchun.find((a) => a.ozim) || D.kimUchun[0];
+    shikoyat = { azo_id: ozim?.id, turi: "bosh_ogrigi", kuchi: null, joyi: null, harorat: null, dorilar: "", izoh: "" };
+    sahifa = "shikoyat"; chiz(); window.scrollTo(0, 0);
+    return;
+  }
+  if (amal === "tugat") {
+    const s = D.shikoyatlar.find((x) => x.id === b.dataset.id);
+    tugat = { ...s, dorilar: "", yordam: null };
+    sahifa = "tugat"; chiz(); window.scrollTo(0, 0);
+    return;
+  }
+  if (shikoyat) {
+    formaniOqi();
+    if (amal === "s_kim") { shikoyat.azo_id = b.dataset.id; chiz(); return; }
+    if (amal === "s_tur") { shikoyat.turi = b.dataset.k; chiz(); return; }
+    if (amal === "s_kuch") { shikoyat.kuchi = Number(b.dataset.n); chiz(); return; }
+    if (amal === "s_joy") { shikoyat.joyi = shikoyat.joyi === b.dataset.j ? null : b.dataset.j; chiz(); return; }
+    if (amal === "s_saqla") {
+      b.disabled = true;
+      try {
+        await api("shikoyat_saqla", { shikoyat });
+        const s = shikoyat;
+        D = await api("bugun");
+        bugungaQayt();
+        // Juda kuchli og'riq yoki yuqori isitma — ogohlantiramiz
+        const harorat = s.harorat ? Number(String(s.harorat).replace(",", ".")) : 0;
+        if ((s.kuchi && s.kuchi >= 9) || harorat >= 39.5) {
+          const matn = "Ko'rsatkich juda yuqori. Ahvol yomonlashsa yoki xavfli belgilar bo'lsa, kutmasdan shifokorga murojaat qiling yoki 103 ga qo'ng'iroq qiling.";
+          tg?.showAlert ? tg.showAlert(matn) : alert(matn);
+        } else toast("Yozildi. Tugaganda \"Tugadi\" ni bosing");
+      } catch (err) { b.disabled = false; toast(err.message); }
+      return;
+    }
+  }
+  if (tugat) {
+    formaniOqi();
+    if (amal === "t_yordam") { tugat.yordam = b.dataset.k; chiz(); return; }
+    if (amal === "t_saqla") {
+      b.disabled = true;
+      try {
+        await api("shikoyat_tugat", { id: tugat.id, yordam: tugat.yordam, dorilar: tugat.dorilar });
+        D = await api("bugun");
+        bugungaQayt();
+        toast("Saqlandi. Tezroq tuzaling!");
+      } catch (err) { b.disabled = false; toast(err.message); }
+      return;
+    }
   }
 
   // ---- Bugungi dori dozasini belgilash ----
